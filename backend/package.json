@@ -1,0 +1,13 @@
+{
+  "name": "analytics-dashboard-api",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "dev": "node --watch server.js", "start": "node server.js", "test:upload": "node tests/uploadIntegrationTest.js" },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "csv-parser": "^3.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "multer": "^2.0.2"
+  }
+}

@@ -1,0 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-slate-50 text-slate-800 antialiased; font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif; }
+  h1, h2, h3 { font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; }
+}
+@layer components {
+  .panel { @apply rounded-2xl border border-slate-100 bg-white p-5 shadow-card; }
+  .panel-title { @apply text-base font-bold tracking-tight text-slate-800; }
+  .table-head { @apply border-b border-slate-100 text-left text-[11px] font-bold uppercase tracking-wider text-slate-400; }
+}
