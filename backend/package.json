@@ -2,7 +2,7 @@
   "name": "analytics-dashboard-api",
   "version": "1.0.0",
   "type": "module",
-  "scripts": { "dev": "node --watch server.js", "start": "node server.js", "test:upload": "node tests/uploadIntegrationTest.js" },
+  "scripts": { "dev": "node --watch server.js", "start": "node server.js", "test": "node --test" },
   "dependencies": {
     "cors": "^2.8.5",
     "csv-parser": "^3.0.0",
