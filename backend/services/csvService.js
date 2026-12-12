@@ -104,7 +104,7 @@ function validateRow(row, rowNumber, dataQuality) {
     quantity: quantity.value,
     price: price.value,
     customer,
-    orderId: cleanText(row.orderid),
+    orderId: Object.hasOwn(row, 'orderid') ? cleanText(row.orderid) : undefined,
     revenue: quantity.value * price.value,
   };
 }
