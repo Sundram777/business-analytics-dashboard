@@ -20,6 +20,9 @@ app.use(async (error, request, response, _next) => {
   if (error.code === 'LIMIT_FILE_SIZE') {
     return response.status(413).json({ message: 'CSV files must be 10 MB or smaller.' });
   }
+  if (error.name === 'MulterError') {
+    return response.status(400).json({ message: "Upload the CSV using the form field named 'file'." });
+  }
   if (error.status === 400) {
     return response.status(400).json({ message: error.message });
   }

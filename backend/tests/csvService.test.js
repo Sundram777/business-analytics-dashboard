@@ -130,3 +130,11 @@ test('keeps ISO dates in May across Kolkata and Los Angeles timezones', async ()
     }
   });
 });
+
+test('recognizes Order ID as an OrderID header variant', async () => {
+  const orderHeader = `${header}, Order ID`;
+  await withCsv(`${orderHeader}\n2026-01-01,Mouse,Electronics,2,25,Acme,INV-100`, async (filePath) => {
+    const { sales } = await parseSalesCsv(filePath);
+    assert.equal(sales[0].orderId, 'INV-100');
+  });
+});

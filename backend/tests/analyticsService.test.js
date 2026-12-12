@@ -67,3 +67,27 @@ test('treats each row as an order when OrderID is absent', () => {
   assert.equal(analytics.summary.totalOrders, 2);
   assert.equal(analytics.summary.averageOrderValue, 15);
 });
+
+test('counts each blank OrderID as its own order when the column exists', () => {
+  const blankOrderIds = [
+    sale('2026-01-01', 'One', 'Category', 1, 10, 'Customer', ''),
+    sale('2026-01-02', 'Two', 'Category', 1, 10, 'Customer', ''),
+    sale('2026-01-03', 'Three', 'Category', 1, 10, 'Customer', ''),
+  ];
+
+  assert.equal(buildAnalytics(blankOrderIds).summary.totalOrders, 3);
+});
+
+test('counts distinct orders inside each grouped result', () => {
+  const groupedOrders = [
+    sale('2026-01-01', 'Widget', 'Hardware', 1, 10, 'Acme', '1'),
+    sale('2026-01-02', 'widget', 'hardware', 1, 10, 'acme', '1'),
+    sale('2026-01-03', 'Widget', 'Hardware', 1, 10, 'Acme', '2'),
+  ];
+  const analytics = buildAnalytics(groupedOrders);
+
+  assert.equal(analytics.topProducts[0].orders, 2);
+  assert.equal(analytics.revenueByCategory[0].orders, 2);
+  assert.equal(analytics.topCustomers[0].orders, 2);
+  assert.equal(analytics.topCustomers[0].revenue, 30);
+});

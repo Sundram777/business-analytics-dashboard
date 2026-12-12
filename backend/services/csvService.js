@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import csv from 'csv-parser';
 
 const REQUIRED_COLUMNS = ['date', 'product', 'category', 'quantity', 'price', 'customer'];
+const ORDER_ID_HEADERS = new Set(['orderid', 'order id', 'order_id', 'order-id']);
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const NUMBER_PATTERN = /^[+-]?\$?(?:(?:\d{1,3}(?:,\d{3})+)|\d+)(?:\.\d+)?$/;
 
@@ -26,7 +27,10 @@ const createDataQuality = () => ({
   examples: [],
 });
 
-const cleanHeader = (header) => String(header).replace(/^\uFEFF/, '').trim().toLowerCase();
+const cleanHeader = (header) => {
+  const value = String(header).replace(/^\uFEFF/, '').trim().toLowerCase();
+  return ORDER_ID_HEADERS.has(value) ? 'orderid' : value;
+};
 const cleanText = (value) => String(value ?? '').trim();
 
 function parsePositiveNumber(value) {
@@ -123,16 +127,20 @@ export function parseSalesCsv(filePath) {
       callback(value);
     };
 
-    const stream = fs.createReadStream(filePath).pipe(csv({
+    const fileStream = fs.createReadStream(filePath);
+    const csvStream = csv({
       mapHeaders: ({ header }) => cleanHeader(header),
-    }));
+    });
+    fileStream.pipe(csvStream);
 
-    stream
+    fileStream.on('error', (error) => settle(reject, error));
+    csvStream
       .on('headers', (headers) => {
         const missing = REQUIRED_COLUMNS.filter((column) => !headers.includes(column));
         if (missing.length) {
           settle(reject, new CsvValidationError(`CSV is missing required column(s): ${missing.join(', ')}.`));
-          stream.destroy();
+          csvStream.destroy();
+          fileStream.destroy();
           return;
         }
         headersValidated = true;

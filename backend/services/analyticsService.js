@@ -11,26 +11,35 @@ function compareByRevenue(left, right) {
   return right.revenue - left.revenue || left.name.localeCompare(right.name);
 }
 
-function aggregate(sales, selector) {
+function getOrderKey(sale, index, hasOrderIdColumn) {
+  if (!hasOrderIdColumn) return `line-item-${index}`;
+  return sale.orderId ? `order-id-${sale.orderId}` : `blank-order-${index}`;
+}
+
+function aggregate(sales, selector, hasOrderIdColumn) {
   const map = new Map();
 
-  sales.forEach((sale) => {
+  sales.forEach((sale, index) => {
     const { key, displayName } = normalizeName(selector(sale));
     const current = map.get(key) || {
       name: displayName,
       revenueCents: 0,
       quantity: 0,
-      orders: 0,
+      orderKeys: new Set(),
     };
 
     current.revenueCents += toCents(sale.revenue);
     current.quantity += sale.quantity;
-    current.orders += 1;
+    current.orderKeys.add(getOrderKey(sale, index, hasOrderIdColumn));
     map.set(key, current);
   });
 
   return [...map.values()]
-    .map(({ revenueCents, ...item }) => ({ ...item, revenue: fromCents(revenueCents) }))
+    .map(({ revenueCents, orderKeys, ...item }) => ({
+      ...item,
+      revenue: fromCents(revenueCents),
+      orders: orderKeys.size,
+    }))
     .sort(compareByRevenue);
 }
 
@@ -48,7 +57,7 @@ function getMonthLabel(date) {
 
 function countOrders(sales, hasOrderIdColumn) {
   if (!hasOrderIdColumn) return sales.length;
-  return new Set(sales.map((sale) => sale.orderId)).size;
+  return new Set(sales.map((sale, index) => getOrderKey(sale, index, hasOrderIdColumn))).size;
 }
 
 function buildMonthlyRevenue(sales, hasOrderIdColumn) {
@@ -82,9 +91,9 @@ export function buildAnalytics(sales) {
   const totalRevenueCents = sumBy(sales, (sale) => toCents(sale.revenue));
   const totalRevenue = fromCents(totalRevenueCents);
   const totalOrders = countOrders(sales, hasOrderIdColumn);
-  const products = aggregate(sales, (sale) => sale.product);
-  const categories = aggregate(sales, (sale) => sale.category);
-  const customers = aggregate(sales, (sale) => sale.customer);
+  const products = aggregate(sales, (sale) => sale.product, hasOrderIdColumn);
+  const categories = aggregate(sales, (sale) => sale.category, hasOrderIdColumn);
+  const customers = aggregate(sales, (sale) => sale.customer, hasOrderIdColumn);
   const bestSellingProduct = [...products].sort((left, right) => (
     right.quantity - left.quantity
     || right.revenue - left.revenue

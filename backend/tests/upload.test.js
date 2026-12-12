@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { app } from '../server.js';
 
@@ -117,5 +117,38 @@ test('returns 422 and data quality when every row is invalid', async () => {
       reasons: { missing_field: 0, invalid_number: 0, non_positive_value: 0, invalid_date: 1 },
       examples: [{ row: 2, reason: 'invalid_date' }],
     });
+  });
+});
+
+test('accepts a .csv extension regardless of MIME type', async () => {
+  await withServer(async (baseUrl) => {
+    for (const type of ['text/csv', 'application/vnd.ms-excel', 'text/plain', 'application/octet-stream']) {
+      const response = await postFile(baseUrl, 'sales.CSV', await readFile(sampleUrl), type);
+      assert.equal(response.status, 201, type);
+    }
+  });
+});
+
+test('returns 400 when the file uses an unexpected form field name', async () => {
+  await withServer(async (baseUrl) => {
+    const form = new FormData();
+    form.append('wrong-field', new Blob([await readFile(sampleUrl)], { type: 'text/csv' }), 'sales.csv');
+    const response = await fetch(`${baseUrl}/api/upload`, { method: 'POST', body: form });
+
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      message: "Upload the CSV using the form field named 'file'.",
+    });
+  });
+});
+
+test('removes a missing-column upload after the endpoint returns 422', async () => {
+  await withServer(async (baseUrl) => {
+    const response = await postFile(baseUrl, 'missing-column.csv', 'Date,Product\n2026-01-01,Mouse');
+    assert.equal(response.status, 422);
+
+    await new Promise((resolve) => setTimeout(resolve, 75));
+    const files = await readdir(new URL('../uploads/', import.meta.url));
+    assert.deepEqual(files.sort(), ['.gitkeep']);
   });
 });
